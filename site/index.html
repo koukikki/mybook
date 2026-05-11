@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mybook — 一問一答</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>📚 mybook</h1>
+    <p class="tagline">セッションで学んだことを、自分の頭に定着させる。</p>
+  </header>
+
+  <main id="app">
+    <!-- スタート画面 -->
+    <section id="screen-start" class="screen">
+      <div class="card">
+        <h2>クイズを始める</h2>
+        <div id="stats" class="stats">読み込み中...</div>
+
+        <div class="form-row">
+          <label for="filter-status">出題対象</label>
+          <select id="filter-status">
+            <option value="untagged" selected>未マークのみ</option>
+            <option value="not-deleted">削除以外（理解済みも含む）</option>
+            <option value="all">全て</option>
+            <option value="understood">理解済みのみ</option>
+            <option value="deleted">削除済みのみ</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="filter-tag">タグで絞り込み</label>
+          <select id="filter-tag">
+            <option value="">全て</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="quiz-mode">モード</label>
+          <select id="quiz-mode">
+            <option value="random" selected>ランダム</option>
+            <option value="newest">新しい順</option>
+          </select>
+        </div>
+
+        <button id="btn-start" class="btn btn-primary">クイズ開始</button>
+        <button id="btn-list" class="btn btn-secondary">📋 問題一覧を見る</button>
+
+        <details class="notes-list" open>
+          <summary>登録済みノート一覧（クリックで詳細）</summary>
+          <ul id="note-list"></ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- クイズ画面 -->
+    <section id="screen-quiz" class="screen hidden">
+      <div class="card">
+        <div class="quiz-header">
+          <span id="progress">Q1 / 10</span>
+          <span id="source-tag" class="source-tag"></span>
+        </div>
+
+        <h2 id="question-text">問題文</h2>
+
+        <div id="choices" class="choices"></div>
+
+        <div id="result" class="result hidden">
+          <div id="result-mark" class="result-mark"></div>
+          <div class="result-info">
+            <div><strong>あなたの回答:</strong> <span id="user-answer"></span></div>
+            <div><strong>正解:</strong> <span id="correct-answer"></span></div>
+          </div>
+          <div class="explanation">
+            <strong>解説</strong>
+            <p id="explanation-text"></p>
+          </div>
+
+          <div class="status-actions">
+            <label class="status-checkbox">
+              <input type="checkbox" id="chk-understood">
+              <span>✅ 理解した <small>（次回から「未マークのみ」では出題されない）</small></span>
+            </label>
+            <label class="status-checkbox">
+              <input type="checkbox" id="chk-deleted">
+              <span>🗑️ 削除 <small>（クイズから除外）</small></span>
+            </label>
+          </div>
+
+          <button id="btn-next" class="btn btn-primary">次の問題</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="screen-result" class="screen hidden">
+      <div class="card">
+        <h2>結果</h2>
+        <div class="score">
+          <span id="score-value">0</span> / <span id="score-total">0</span>
+          <span id="score-rate" class="score-rate"></span>
+        </div>
+
+        <h3>振り返り</h3>
+        <ul id="review-list" class="review-list"></ul>
+
+        <div class="actions">
+          <button id="btn-retry" class="btn btn-primary">もう一度</button>
+          <button id="btn-home" class="btn">トップへ戻る</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 問題一覧画面 -->
+    <section id="screen-list" class="screen hidden">
+      <div class="card">
+        <div class="page-header">
+          <h2>📋 問題一覧</h2>
+          <button class="btn btn-back" data-back="screen-start">← トップへ戻る</button>
+        </div>
+
+        <div id="list-stats" class="stats"></div>
+
+        <div class="form-row">
+          <label for="list-filter-status">状態</label>
+          <select id="list-filter-status">
+            <option value="all" selected>全て</option>
+            <option value="untagged">未マーク</option>
+            <option value="understood">理解済み</option>
+            <option value="deleted">削除済み</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="list-filter-tag">タグ</label>
+          <select id="list-filter-tag">
+            <option value="">全て</option>
+          </select>
+        </div>
+
+        <div id="list-items" class="list-items"></div>
+      </div>
+    </section>
+
+    <!-- ノート詳細画面 -->
+    <section id="screen-note" class="screen hidden">
+      <div class="card">
+        <div class="page-header">
+          <button class="btn btn-back" data-back="screen-start">← トップへ戻る</button>
+        </div>
+
+        <div id="note-meta" class="note-meta"></div>
+        <div id="note-explanation" class="note-explanation"></div>
+
+        <h3 class="section-heading">📝 4択問題</h3>
+        <div id="note-questions" class="note-questions"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <small>~/.claude/mybook/</small>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

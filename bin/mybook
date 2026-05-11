@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SKILL_DIR="$HOME/.claude/skills/mybook"
+DATA_DIR="$HOME/.claude/mybook"
+PORT=8765
+PID_FILE="/tmp/mybook-server.pid"
+LOG_FILE="/tmp/mybook-server.log"
+
+is_mybook_running() {
+  [ -f "$PID_FILE" ] || return 1
+  local pid
+  pid=$(cat "$PID_FILE" 2>/dev/null) || return 1
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+usage() {
+  cat <<'EOF'
+mybook — クイズサイトをローカルで開く CLI
+
+Usage:
+  mybook            クイズサイトを開く（--open と同じ）
+  mybook --open     クイズサイトを開く
+  mybook --stop     ローカルサーバーを停止
+  mybook --help     このヘルプを表示
+
+Note:
+  --add（セッション内容を記録帳に追加）は Claude Code セッション内で
+  「mybook --add」とリクエストしてください（会話履歴の抽出が必要なため）。
+EOF
+}
+
+setup() {
+  mkdir -p "$DATA_DIR/notes" "$DATA_DIR/site"
+  cp -R "$SKILL_DIR/site/." "$DATA_DIR/site/"
+  [ -f "$DATA_DIR/notes/index.json" ] || echo '{"notes": []}' > "$DATA_DIR/notes/index.json"
+}
+
+open_site() {
+  setup
+
+  if is_mybook_running; then
+    echo "サーバーは既に起動中です (port $PORT, pid $(cat "$PID_FILE"))"
+  else
+    rm -f "$PID_FILE"
+    nohup python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$DATA_DIR" > "$LOG_FILE" 2>&1 &
+    local pid=$!
+    echo "$pid" > "$PID_FILE"
+    sleep 1
+    if kill -0 "$pid" 2>/dev/null; then
+      echo "サーバーを起動しました (port $PORT, pid $pid)"
+    else
+      rm -f "$PID_FILE"
+      echo "サーバーの起動に失敗しました。ログ: $LOG_FILE" >&2
+      exit 1
+    fi
+  fi
+
+  local count
+  count=$(python3 -c "import json,pathlib;d=json.loads(pathlib.Path.home().joinpath('.claude/mybook/notes/index.json').read_text());n=d.get('notes',[]);print(f\"{len(n)} {sum(x.get('questionCount',0) for x in n)}\")")
+  local notes_n questions_n
+  notes_n=$(echo "$count" | awk '{print $1}')
+  questions_n=$(echo "$count" | awk '{print $2}')
+
+  open "http://localhost:$PORT/site/"
+  echo ""
+  echo "🎯 クイズサイトを開きました"
+  echo "URL: http://localhost:$PORT/site/"
+  echo "ノート数: $notes_n / 問題数: $questions_n"
+  echo ""
+  echo "停止: mybook --stop"
+}
+
+stop_site() {
+  if is_mybook_running; then
+    local pid
+    pid=$(cat "$PID_FILE")
+    kill "$pid"
+    rm -f "$PID_FILE"
+    echo "サーバーを停止しました (port $PORT, pid $pid)"
+  else
+    rm -f "$PID_FILE"
+    echo "mybook サーバーは起動していません"
+  fi
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  ""|--open|open)        open_site ;;
+  --stop|stop)           stop_site ;;
+  -h|--help|help)        usage ;;
+  --add|add)
+    echo "--add は Claude Code セッション内でのみ実行可能です。"
+    echo "Claude Code に「mybook --add」とリクエストしてください。"
+    exit 1
+    ;;
+  *)
+    echo "Unknown command: $cmd"
+    echo ""
+    usage
+    exit 1
+    ;;
+esac
